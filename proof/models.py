@@ -49,6 +49,9 @@ class Finding:
     cwe: Optional[str] = None
     suggested_test: Optional[str] = None
     snippet: Optional[str] = None
+    patch: Optional[str] = None  # unified diff proposed by `proof fix`
+    test_result: Optional[str] = None  # "PASSED" | "FAILED" | "ERROR" | "TIMEOUT" | None
+    test_output: Optional[str] = None
 
     def to_dict(self) -> dict:
         d = asdict(self)

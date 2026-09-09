@@ -66,6 +66,10 @@ def print_finding(finding: Finding, index: int, total: int) -> None:
     if finding.suggested_test:
         body.append("\nSUGGESTED REPRODUCTION TEST\n", style="bold")
         body.append(f"{finding.suggested_test}\n")
+    if finding.test_result:
+        result_style = {"FAILED": "bold red", "PASSED": "bold green"}.get(finding.test_result, "yellow")
+        body.append("\nREPRODUCTION RESULT: ", style="bold")
+        body.append(f"{finding.test_result}\n", style=result_style)
     if finding.remediation:
         body.append("\nREMEDIATION\n", style="bold")
         body.append(f"{finding.remediation}\n")
