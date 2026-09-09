@@ -1,0 +1,6 @@
+click>=8.1
+rich>=13.7
+requests>=2.31
+anthropic>=0.34
+pyyaml>=6.0
+python-dotenv>=1.0
