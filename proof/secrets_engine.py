@@ -1,30 +1,67 @@
+"""Detects hardcoded secrets and credentials introduced in a diff."""
+from __future__ import annotations
+
 import re
-from typing import List, Tuple
+from typing import Dict, List
 
-from proof.models import Finding
-
+from .git_engine import FileDiff
+from .models import Category, Finding, Severity
 
 SECRET_PATTERNS = [
-    (re.compile(r"(?i)(api[_-]?key|secret|token|password)\s*=\s*[\"'][^\"']+"), "Hardcoded credential"),
+    ("AWS Access Key ID", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), Severity.CRITICAL),
+    (
+        "AWS Secret Access Key",
+        re.compile(r"""(?i)aws_secret_access_key\s*[:=]\s*['"][A-Za-z0-9/+=]{40}['"]"""),
+        Severity.CRITICAL,
+    ),
+    ("Google API Key", re.compile(r"\bAIza[0-9A-Za-z\-_]{35}\b"), Severity.HIGH),
+    ("Stripe Live Secret Key", re.compile(r"\bsk_live_[0-9a-zA-Z]{20,}\b"), Severity.CRITICAL),
+    ("GitHub Token", re.compile(r"\bgh[pousr]_[0-9A-Za-z]{20,}\b"), Severity.CRITICAL),
+    ("Slack Token", re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b"), Severity.HIGH),
+    ("Private Key Block", re.compile(r"-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----"), Severity.CRITICAL),
+    (
+        "JWT-looking Secret",
+        re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
+        Severity.MEDIUM,
+    ),
+    (
+        "Hardcoded Password/Secret Assignment",
+        re.compile(r"""(?i)\b(password|passwd|secret|api_key|apikey|token)\s*[:=]\s*['"][^'"\s]{6,}['"]"""),
+        Severity.HIGH,
+    ),
 ]
 
 
-def scan_secrets(files: List[Tuple[str, str]]) -> List[Finding]:
-    findings = []
-    for filepath, patch in files:
-        for line in patch.splitlines():
-            if line.startswith("+") and not line.startswith("+++"):
-                for pattern, title in SECRET_PATTERNS:
-                    if pattern.search(line):
-                        findings.append(
-                            Finding(
-                                category="secret",
-                                title=title,
-                                file=filepath,
-                                line=line,
-                                severity="critical",
-                                confidence=0.95,
-                                evidence=f"Matched secret pattern: {pattern.pattern}",
-                            )
+def scan_secrets(parsed_diff: Dict[str, FileDiff]) -> List[Finding]:
+    findings: List[Finding] = []
+    counter = 0
+
+    for path, file_diff in parsed_diff.items():
+        for diff_line in file_diff.added_lines:
+            for name, pattern, severity in SECRET_PATTERNS:
+                if pattern.search(diff_line.content):
+                    counter += 1
+                    findings.append(
+                        Finding(
+                            id=f"secret-{counter}",
+                            title=f"Hardcoded secret: {name}",
+                            category=Category.SECRET,
+                            severity=severity,
+                            confidence=90,
+                            file=path,
+                            line=diff_line.line_no,
+                            claim="This line introduces a hardcoded credential into source control.",
+                            evidence=[
+                                f"Pattern matched: {name}.",
+                                "Secrets committed to git history remain recoverable even after later removal.",
+                            ],
+                            source="secret",
+                            remediation=(
+                                "Move this value to an environment variable or a secret manager, "
+                                "then rotate the exposed credential immediately."
+                            ),
+                            snippet=diff_line.content.strip()[:200],
                         )
+                    )
+                    break  # one match reported per line is enough
     return findings

@@ -11,6 +11,7 @@ dependencies = [
     "anthropic>=0.34",
     "pyyaml>=6.0",
     "python-dotenv>=1.0",
+    "pip>=26.0.1",
 ]
 
 [project.scripts]
