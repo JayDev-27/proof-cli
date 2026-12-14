@@ -1,7 +1,7 @@
 """Intentionally vulnerable file for trying Proof out.
 
 Try it:
-    cp examples/vulnerable_app.py app.py
+    cp example/vulnerable_app.py app.py
     git add app.py
     proof scan --mode staged --no-ai --no-deps
 """

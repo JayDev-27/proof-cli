@@ -1,4 +1,5 @@
 """Core data models for Proof findings and scan results."""
+
 from __future__ import annotations
 
 import json
@@ -65,8 +66,9 @@ class ScanResult:
     files_analyzed: int
     findings: List[Finding] = field(default_factory=list)
     ship_confidence: int = 100
-    verdict: str = "SAFE"
+    verdict: str = "NO MATCHES"
     steps_run: List[str] = field(default_factory=list)
+    errors: List[str] = field(default_factory=list)
     claim: Optional[str] = None
     claim_verified: Optional[bool] = None
     claim_reasoning: Optional[str] = None
@@ -81,6 +83,8 @@ class ScanResult:
         return json.dumps(
             {
                 "files_analyzed": self.files_analyzed,
+                "steps_run": self.steps_run,
+                "errors": self.errors,
                 "ship_confidence": self.ship_confidence,
                 "verdict": self.verdict,
                 "claim": self.claim,

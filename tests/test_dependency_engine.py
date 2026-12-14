@@ -6,7 +6,9 @@ from proof.dependency_engine import discover_dependencies
 def test_prefers_package_lock_over_package_json(tmp_path):
     (tmp_path / "package.json").write_text(json.dumps({"dependencies": {"lodash": "^4.0.0"}}))
     (tmp_path / "package-lock.json").write_text(
-        json.dumps({"lockfileVersion": 3, "packages": {"": {}, "node_modules/lodash": {"version": "4.17.15"}}})
+        json.dumps(
+            {"lockfileVersion": 3, "packages": {"": {}, "node_modules/lodash": {"version": "4.17.15"}}}
+        )
     )
     deps = discover_dependencies(str(tmp_path))
     assert ("npm", "lodash", "4.17.15") in deps

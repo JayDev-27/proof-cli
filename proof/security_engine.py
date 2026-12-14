@@ -7,6 +7,7 @@ line-by-line regex cannot do. Neither layer is a substitute for the other;
 that pairing (fast deterministic checks + a reasoning pass) is the actual
 product bet, not either one alone.
 """
+
 from __future__ import annotations
 
 import re
@@ -244,12 +245,10 @@ def scan_security(parsed_diff: Dict[str, FileDiff]) -> List[Finding]:
                             claim=rule.claim,
                             evidence=[
                                 f"Line matched pattern for {rule.id} ({rule.cwe}).",
-                                diff_line.content.strip()[:200],
                             ],
                             source="pattern",
                             remediation=rule.remediation,
                             cwe=rule.cwe,
-                            snippet=diff_line.content.strip()[:200],
                         )
                     )
     return findings

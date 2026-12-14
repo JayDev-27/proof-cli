@@ -1,22 +1,14 @@
-"""Configuration loading for Proof (.proof.yml + environment variables)."""
-from __future__ import annotations
+"""Repository policy can restrict, but never opt into, network access."""
 
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import Optional
 
+import click
 import yaml
-from dotenv import load_dotenv
 
-load_dotenv()
-
-DEFAULT_CONFIG = {
-    "ai": {"enabled": True, "model": os.environ.get("PROOF_MODEL", "claude-sonnet-5")},
-    "dependency_scan": {"enabled": True},
-    "fail_on": "critical",
-    "ignore_paths": ["tests/", "*.md", "*.lock"],
-}
+from .scorer import SEVERITY_THRESHOLD_RANK
 
 
 @dataclass
@@ -25,33 +17,34 @@ class ProofConfig:
     model: str
     dependency_scan_enabled: bool
     fail_on: str
-    ignore_paths: List[str]
     api_key: Optional[str]
-
-    @property
-    def has_api_key(self) -> bool:
-        return bool(self.api_key)
 
 
 def load_config(path: str = ".proof.yml") -> ProofConfig:
-    data = {k: (dict(v) if isinstance(v, dict) else v) for k, v in DEFAULT_CONFIG.items()}
     p = Path(path)
-    if p.exists():
-        try:
-            user_cfg = yaml.safe_load(p.read_text()) or {}
-        except yaml.YAMLError:
-            user_cfg = {}
-        for key, value in user_cfg.items():
-            if isinstance(value, dict) and isinstance(data.get(key), dict):
-                data[key].update(value)
-            else:
-                data[key] = value
-
+    try:
+        if p.is_symlink():
+            raise ValueError
+        data = yaml.safe_load(p.read_text(encoding="utf8")) if p.exists() else {}
+        if data is None:
+            data = {}
+        if not isinstance(data, dict) or data.keys() - {"ai", "dependency_scan", "fail_on", "ignore_paths"}:
+            raise ValueError
+        if "ignore_paths" in data:
+            click.echo("Warning: ignore_paths is unsupported. All changed paths are scanned.", err=True)
+        ai = data.get("ai", {})
+        deps = data.get("dependency_scan", {})
+        for section in (ai, deps):
+            if not isinstance(section, dict) or not isinstance(section.get("enabled", True), bool):
+                raise ValueError
+        if ai.keys() - {"enabled", "model"} or deps.keys() - {"enabled"}:
+            raise ValueError
+        model = os.getenv("PROOF_MODEL") or ai.get("model", "claude-sonnet-4-6")
+        threshold = data.get("fail_on", "critical")
+        if not isinstance(model, str) or not model.strip() or threshold not in SEVERITY_THRESHOLD_RANK:
+            raise ValueError
+    except (OSError, ValueError, TypeError, yaml.YAMLError, RecursionError) as exc:
+        raise click.UsageError("Invalid .proof.yml. Check configuration against the README.") from exc
     return ProofConfig(
-        ai_enabled=bool(data.get("ai", {}).get("enabled", True)),
-        model=data.get("ai", {}).get("model", "claude-sonnet-5"),
-        dependency_scan_enabled=bool(data.get("dependency_scan", {}).get("enabled", True)),
-        fail_on=str(data.get("fail_on", "critical")).lower(),
-        ignore_paths=list(data.get("ignore_paths", [])),
-        api_key=os.environ.get("ANTHROPIC_API_KEY"),
+        ai.get("enabled", True), model, deps.get("enabled", True), threshold, os.getenv("ANTHROPIC_API_KEY")
     )

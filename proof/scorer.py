@@ -1,4 +1,5 @@
 """Computes an aggregate ship-confidence score and verdict from findings."""
+
 from __future__ import annotations
 
 from typing import List
@@ -29,7 +30,7 @@ def overall_verdict(score: int, findings: List[Finding]) -> str:
         return "BLOCK"
     if has_high or score < 75:
         return "WARNING"
-    return "SAFE"
+    return "REVIEW" if findings else "NO MATCHES"
 
 
 SEVERITY_THRESHOLD_RANK = {

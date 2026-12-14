@@ -1,20 +1,8 @@
-"""Runs AI-generated reproduction tests and reports whether they pass or fail.
+"""Experimental helper for trusted snippets only. No filesystem or network isolation.
 
-This is the mechanism behind the "Reproduction test generated / Test result:
-FAILED" idea from the original pitch: instead of just asserting a
-vulnerability exists, Proof can execute a small test against your actual
-code and report a real pass/fail result as additional evidence.
-
-HONESTY NOTE, read before relying on this in a shared environment:
-This is a *best-effort* local sandbox, not a hardened one. It runs the test
-as a subprocess with a timeout, a scrubbed environment, and (on Linux/macOS)
-CPU/memory/process-count limits via `resource`. It does **not** provide
-filesystem or network isolation -- a malicious or buggy generated test can
-still read/write files your user account can access. For untrusted code or
-CI, run `proof scan --reproduce` inside an already-sandboxed environment
-(a container, a CI job with no secrets, a disposable VM) rather than on a
-developer laptop with production credentials on it.
+Never run generated snippets on a host with sensitive data. The CLI never calls this helper.
 """
+
 from __future__ import annotations
 
 import os
@@ -23,7 +11,6 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 DEFAULT_TIMEOUT_SECONDS = 10
 

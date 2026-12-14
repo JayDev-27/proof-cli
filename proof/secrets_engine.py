@@ -1,4 +1,5 @@
 """Detects hardcoded secrets and credentials introduced in a diff."""
+
 from __future__ import annotations
 
 import re
@@ -8,6 +9,8 @@ from .git_engine import FileDiff
 from .models import Category, Finding, Severity
 
 SECRET_PATTERNS = [
+    ("AI provider key", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}"), Severity.CRITICAL),
+    ("GitHub fine-grained token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"), Severity.CRITICAL),
     ("AWS Access Key ID", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), Severity.CRITICAL),
     (
         "AWS Secret Access Key",
@@ -60,7 +63,6 @@ def scan_secrets(parsed_diff: Dict[str, FileDiff]) -> List[Finding]:
                                 "Move this value to an environment variable or a secret manager, "
                                 "then rotate the exposed credential immediately."
                             ),
-                            snippet=diff_line.content.strip()[:200],
                         )
                     )
                     break  # one match reported per line is enough

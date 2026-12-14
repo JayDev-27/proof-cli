@@ -10,6 +10,7 @@ with a confidence score, not a mathematical proof. It is one more layer of
 evidence, meant to sit alongside (not replace) the deterministic scanners
 and, eventually, generated reproduction tests.
 """
+
 from __future__ import annotations
 
 from typing import List, Optional, Tuple
@@ -100,28 +101,28 @@ def _build_user_message(diff_text: str, claim: Optional[str]) -> str:
     parts = []
     if claim:
         parts.append(f"CLAIM TO VERIFY:\n{claim}\n")
-    parts.append("DIFF:\n```diff\n" + diff_text[:20000] + "\n```")
+    parts.append("DIFF:\n```diff\n" + diff_text + "\n```")
     return "\n".join(parts)
 
 
 def verify_with_ai(
     diff_text: str,
     claim: Optional[str] = None,
-    model: str = "claude-sonnet-5",
+    model: str = "claude-sonnet-4-6",
     api_key: Optional[str] = None,
 ) -> Tuple[List[Finding], Optional[bool], Optional[str]]:
     """Returns (findings, claim_verified, claim_reasoning)."""
-    if not diff_text.strip():
-        return [], None, None
+    from anthropic import Anthropic
+    from jsonschema import validate
 
-    try:
-        from anthropic import Anthropic
-    except ImportError as exc:
-        raise RuntimeError(
-            "The 'anthropic' package is required for AI verification. Install with: pip install anthropic"
-        ) from exc
+    from .secrets_engine import SECRET_PATTERNS
 
-    client = Anthropic(api_key=api_key)
+    if not diff_text.strip() or len(diff_text) > 20000:
+        raise ValueError("Empty or oversized diff")
+    message = _build_user_message(diff_text, claim)
+    if any(pattern.search(message) for _, pattern, _ in SECRET_PATTERNS):
+        raise ValueError("Possible credential in AI input")
+    client = Anthropic(api_key=api_key, timeout=60, max_retries=1)
 
     response = client.messages.create(
         model=model,
@@ -133,10 +134,13 @@ def verify_with_ai(
     )
 
     tool_use = next((block for block in response.content if block.type == "tool_use"), None)
-    if tool_use is None:
-        return [], None, None
+    if tool_use is None or tool_use.name != "report_findings" or response.stop_reason == "max_tokens":
+        raise ValueError("Missing or incomplete AI report")
 
     payload = tool_use.input
+    validate(payload, REPORT_TOOL["input_schema"])
+    if claim is not None and payload.get("claim_verified") is None:
+        raise ValueError("Missing claim verdict")
     findings: List[Finding] = []
     for idx, item in enumerate(payload.get("findings", [])):
         findings.append(
