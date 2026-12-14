@@ -1,6 +1,24 @@
 # Proof CLI
 
-Review added lines in a Git diff before you commit. Proof flags patterns such as embedded credentials and risky Python or JavaScript calls, then shows the file, line, severity and suggested fix. The default scan works offline without an account.
+[![CI](https://github.com/Wareeday/proof-cli/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Wareeday/proof-cli/actions/workflows/ci.yml)
+[![GitHub release](https://img.shields.io/github/v/release/Wareeday/proof-cli?color=14866d)](https://github.com/Wareeday/proof-cli/releases/latest)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB)](https://github.com/Wareeday/proof-cli/blob/master/pyproject.toml)
+[![MIT license](https://img.shields.io/badge/License-MIT-64748b)](https://github.com/Wareeday/proof-cli/blob/master/LICENSE)
+
+**Catch exposed credentials and risky code before you commit.** Proof reviews added lines in a Git diff and shows the file, line, severity and suggested fix. The default scan runs offline without an account.
+
+## Quick start
+
+Install the [v0.1.0 wheel](https://github.com/Wareeday/proof-cli/releases/tag/v0.1.0) in a Python environment, then run the scan from a Git repository with staged changes.
+
+```sh
+python -m pip install https://github.com/Wareeday/proof-cli/releases/download/v0.1.0/proof_cli-0.1.0-py3-none-any.whl
+proof scan --mode staged --fail-on medium
+```
+
+![Proof flags DEBUG set to True in settings.py and returns exit code 1. After staging DEBUG set to False, the scan returns 0.](https://raw.githubusercontent.com/Wareeday/proof-cli/master/docs/proof-demo.gif)
+
+The demo shows selected output. With the medium threshold, the first scan fails because debug mode is enabled. After the fix is staged, the same command passes.
 
 ## Try it in a disposable repository
 
