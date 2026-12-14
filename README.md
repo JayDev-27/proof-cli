@@ -9,10 +9,10 @@
 
 ## Quick start
 
-Install the [v0.1.0 wheel](https://github.com/Wareeday/proof-cli/releases/tag/v0.1.0) in a Python environment, then run the scan from a Git repository with staged changes.
+Install [getproof-cli](https://pypi.org/project/getproof-cli/) in a fresh Python environment. The command is `proof`. Run it from a Git repository with staged changes.
 
 ```sh
-python -m pip install https://github.com/Wareeday/proof-cli/releases/download/v0.1.0/proof_cli-0.1.0-py3-none-any.whl
+python -m pip install getproof-cli
 proof scan --mode staged --fail-on medium
 ```
 
@@ -80,4 +80,4 @@ The threshold defaults to critical. Choose critical, high, medium, low or none. 
 
 Rules inspect added text lines. Binary changes, untracked files, unchanged code and Git history are outside that scan. Renames are treated as delete/add. Language coverage varies. A score reflects fixed severity penalties, never a probability of safety. Review findings, run your tests and keep reports private. Proof never executes suggested tests from the CLI.
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Contributing](https://github.com/Wareeday/proof-cli/blob/master/CONTRIBUTING.md) · [Security](https://github.com/Wareeday/proof-cli/blob/master/SECURITY.md) · [MIT license](https://github.com/Wareeday/proof-cli/blob/master/LICENSE)

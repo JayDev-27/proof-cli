@@ -1,14 +1,6 @@
 name: Release packages
 on:
-  push:
-    branches: [master]
-    paths: [.github/workflows/publish.yml]
   workflow_dispatch:
-    inputs:
-      publish_pypi:
-        description: Publish v0.1.0 to PyPI using Trusted Publishing
-        type: boolean
-        default: false
 permissions:
   contents: read
 jobs:
@@ -18,9 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: refs/tags/v0.1.0
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD)" = 8fefa3251732f96de40db962da4524ce2cd7955b
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.13"
@@ -33,24 +25,7 @@ jobs:
           name: packages
           path: dist/*
           if-no-files-found: error
-  github:
-    if: "!inputs.publish_pypi"
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: packages
-      - name: Attach distributions to GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sha256sum *.whl *.tar.gz > SHA256SUMS
-          gh release upload v0.1.0 *.whl *.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY"
   pypi:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_pypi
     needs: build
     runs-on: ubuntu-24.04
     environment: pypi
